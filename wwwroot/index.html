@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NorthwindPR7 — ПР 3.3 (7) ORM / EF Core</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      border-bottom: 1px solid var(--border);
+      padding: 18px 28px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 20px; color: #fff; }
+    header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+    .swagger-btn {
+      background: #85ea2d;
+      color: #0f172a;
+      text-decoration: none;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+    }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      padding: 14px 28px 0;
+      border-bottom: 1px solid var(--border);
+      background: #162032;
+      flex-wrap: wrap;
+    }
+    .tab {
+      padding: 10px 18px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-bottom: none;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 8px 8px 0 0;
+    }
+    .tab.active {
+      background: var(--bg);
+      color: var(--accent);
+      border-color: var(--border);
+    }
+    main { max-width: 1280px; margin: 22px auto; padding: 0 24px 48px; }
+    .section { display: none; }
+    .section.active { display: block; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+    button.btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+    }
+    button.btn:hover { filter: brightness(1.1); }
+    button.btn.green { background: #16a34a; }
+    button.btn.amber { background: #d97706; }
+    button.btn.red { background: #dc2626; }
+    button.btn.secondary { background: #475569; }
+    .badge {
+      display: inline-block;
+      background: #0ea5e922;
+      color: var(--accent);
+      border: 1px solid #0ea5e955;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+    .badge.warn { background: #f59e0b22; color: var(--warn); border-color: #f59e0b55; }
+    .badge.ok { background: #22c55e22; color: var(--accent-2); border-color: #22c55e55; }
+    pre.sql {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      overflow-x: auto;
+      font-size: 12px;
+      color: #7dd3fc;
+      white-space: pre-wrap;
+      margin: 8px 0;
+    }
+    .table-wrap { overflow-x: auto; max-height: 440px; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+    th { background: #0f172a; position: sticky; top: 0; color: var(--accent); }
+    tr:hover td { background: #ffffff08; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+    input, textarea {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .status { font-size: 13px; color: var(--accent-2); margin-top: 8px; font-weight: 600; }
+    .error { color: #f87171; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>NorthwindPR7 — ПР 3.3 (7): ORM / Entity Framework Core</h1>
+      <p>Database-First Scaffolding • Міграції (InitialCreate + AddProductNotes) • LINQ Запити 3–6 • CRUD пов'язаних даних • SQL-моніторинг</p>
+    </div>
+    <a class="swagger-btn" href="/swagger" target="_blank">Відкрити Swagger UI</a>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" onclick="showTab('queries', this)">1. Запити ЛР 2 (3–6)</button>
+    <button class="tab" onclick="showTab('crud', this)">2. CRUD пов'язаних даних</button>
+    <button class="tab" onclick="showTab('orm', this)">3. ORM: N+1 / Eager / Tracking / Міграції</button>
+  </nav>
+
+  <main>
+    <!-- TAB 1: QUERIES 3-6 -->
+    <section id="tab-queries" class="section active">
+      <div class="card">
+        <div class="btn-row">
+          <button class="btn" onclick="runQuery(3)">Запит 3: Замовлення по клієнтах</button>
+          <button class="btn" onclick="runQuery(4)">Запит 4: Замовлення 1996 + клієнти (Join, 152)</button>
+          <button class="btn" onclick="runQuery(5)">Запит 5: Топ-10 продуктів (Côte de Blaye)</button>
+          <button class="btn" onclick="runQuery(6)">Запит 6: Немає в наявності (Підзапит, 5)</button>
+        </div>
+        <div id="query-meta">Натисніть кнопку запиту вище, щоб виконати LINQ-запит і побачити результат та реальний SQL.</div>
+      </div>
+      <div class="card" id="query-result-card" style="display:none;">
+        <h3 style="margin-top:0;">Результат <span class="badge" id="query-count"></span></h3>
+        <div class="table-wrap" id="query-table"></div>
+        <h4 style="margin:16px 0 6px;">Фактично виконаний SQL у БД NorthwindPR7:</h4>
+        <div id="query-sql"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RELATED DATA CRUD -->
+    <section id="tab-crud" class="section">
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Демонстрація Create / Update / Delete пов'язаних даних</h3>
+          <p style="font-size:13px; color:var(--muted); margin-top:0;">
+            Працює з ієрархією <b>Category → Products</b> (включно з новою колонкою <code>Notes</code> із міграції <code>AddProductNotes</code>).
+          </p>
+          <label>ID категорії (заповнюється автоматично після Create)</label>
+          <input id="crud-cat-id" placeholder="Новий ID з'явиться після створення" />
+          <label>Назва категорії (макс. 15 символів за схемою Northwind)</label>
+          <input id="crud-cat-name" maxlength="15" value="ORM Demo" />
+          <label>Опис категорії</label>
+          <input id="crud-cat-desc" value="Створено під час демонстрації ПР 3.3 (7)" />
+          <label>Пов'язані продукти (JSON-масив)</label>
+          <textarea id="crud-products" rows="7">[
+  { "productName": "ORM Espresso", "unitPrice": 15.50, "unitsInStock": 40, "discontinued": false, "notes": "Додано через EF Core" },
+  { "productName": "ORM Matcha", "unitPrice": 22.00, "unitsInStock": 12, "discontinued": false, "notes": "Нова колонка Notes" }
+]</textarea>
+          <div class="btn-row" style="margin-top:12px;">
+            <button class="btn green" onclick="crudCreate()">1. Create (Категорія + Продукти)</button>
+            <button class="btn amber" onclick="crudUpdate()">2. Update (Оновити зв'язані)</button>
+            <button class="btn red" onclick="crudDelete()">3. Delete (Видалити зв'язані)</button>
+            <button class="btn secondary" onclick="loadCategories()">Оновити список</button>
+          </div>
+          <div id="crud-status" class="status"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">Фактично виконані SQL-запити CRUD</h3>
+          <div id="crud-sql"><span style="color:var(--muted); font-size:13px;">Виконайте Create / Update / Delete, щоб побачити реальні INSERT / UPDATE / DELETE.</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Категорії та їхні продукти (Eager Loading)</h3>
+        <div class="table-wrap" id="crud-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ORM CONCEPTS -->
+    <section id="tab-orm" class="section">
+      <div class="card">
+        <div class="btn-row">
+          <button class="btn red" onclick="runOrmDemo('n-plus-one')">Проблема N+1 запитів</button>
+          <button class="btn green" onclick="runOrmDemo('eager-loading')">Eager Loading (.Include)</button>
+          <button class="btn" onclick="runOrmDemo('change-tracking')">Change Tracking vs AsNoTracking</button>
+          <button class="btn secondary" onclick="runOrmDemo('migrations')">Історія міграцій EF Core</button>
+        </div>
+        <div id="orm-output" style="font-size:14px; color:var(--muted);">Оберіть демонстрацію концепції ORM вище.</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function showTab(name, btn) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      btn.classList.add('active');
+      if (name === 'crud') loadCategories();
+    }
+
+    function renderSql(queries) {
+      if (!queries || !queries.length) return '<pre class="sql">(Немає SQL-запитів)</pre>';
+      return queries.map((q, i) => `<pre class="sql">-- SQL #${i + 1}\n${escapeHtml(q)}</pre>`).join('');
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function renderTable(rows) {
+      if (!rows || !rows.length) return '<p style="padding:12px;">Немає даних</p>';
+      const cols = Object.keys(rows[0]);
+      let html = '<table><thead><tr>' + cols.map(c => `<th>${escapeHtml(c)}</th>`).join('') + '</tr></thead><tbody>';
+      for (const r of rows) {
+        html += '<tr>' + cols.map(c => `<td>${escapeHtml(r[c] ?? '')}</td>`).join('') + '</tr>';
+      }
+      return html + '</tbody></table>';
+    }
+
+    async function runQuery(num) {
+      const meta = document.getElementById('query-meta');
+      meta.textContent = `Виконується запит ${num}...`;
+      const res = await fetch(`/api/queries/${num}`);
+      const json = await res.json();
+      meta.innerHTML = `<b>Запит ${json.queryNumber}:</b> ${escapeHtml(json.title)}`;
+      document.getElementById('query-count').textContent = `${json.rowCount} рядків`;
+      document.getElementById('query-table').innerHTML = renderTable(json.data);
+      document.getElementById('query-sql').innerHTML = renderSql(json.sqlQueries);
+      document.getElementById('query-result-card').style.display = 'block';
+    }
+
+    async function loadCategories() {
+      const res = await fetch('/api/crud/categories');
+      const json = await res.json();
+      const rows = json.data.map(c => ({
+        CategoryId: c.categoryId,
+        CategoryName: c.categoryName,
+        Description: c.description || '',
+        ProductsCount: c.productsCount,
+        Products: c.products.map(p => `${p.productName} ($${p.unitPrice ?? 0}${p.notes ? ' — ' + p.notes : ''})`).join('; ')
+      }));
+      document.getElementById('crud-list').innerHTML = renderTable(rows);
+    }
+
+    async function crudCreate() {
+      const status = document.getElementById('crud-status');
+      try {
+        const products = JSON.parse(document.getElementById('crud-products').value);
+        const body = {
+          categoryName: document.getElementById('crud-cat-name').value,
+          description: document.getElementById('crud-cat-desc').value,
+          products
+        };
+        const res = await fetch('/api/crud/categories/with-products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const json = await res.json();
+        status.className = 'status' + (res.ok ? '' : ' error');
+        status.textContent = json.message || JSON.stringify(json);
+        if (res.ok) {
+          document.getElementById('crud-cat-id').value = json.data.categoryId;
+          // Підготувати JSON для Update з реальними ProductId
+          const updatedProducts = json.data.products.map((p, idx) => ({
+            productId: p.productId,
+            productName: p.productName + (idx === 0 ? ' (Updated)' : ''),
+            unitPrice: (p.unitPrice || 10) + 5,
+            unitsInStock: p.unitsInStock,
+            discontinued: p.discontinued,
+            notes: 'Оновлено через PUT'
+          }));
+          document.getElementById('crud-products').value = JSON.stringify(updatedProducts, null, 2);
+          document.getElementById('crud-cat-name').value = (json.data.categoryName.slice(0, 11) + ' v2');
+          document.getElementById('crud-sql').innerHTML = renderSql(json.sqlQueries);
+          await loadCategories();
+        }
+      } catch (e) {
+        status.className = 'status error';
+        status.textContent = 'Помилка JSON або запиту: ' + e.message;
+      }
+    }
+
+    async function crudUpdate() {
+      const status = document.getElementById('crud-status');
+      const id = document.getElementById('crud-cat-id').value.trim();
+      if (!id) { status.className = 'status error'; status.textContent = 'Спочатку створіть категорію або вкажіть її ID.'; return; }
+      try {
+        const products = JSON.parse(document.getElementById('crud-products').value);
+        const body = {
+          categoryName: document.getElementById('crud-cat-name').value,
+          description: document.getElementById('crud-cat-desc').value,
+          products
+        };
+        const res = await fetch(`/api/crud/categories/${id}/with-products`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const json = await res.json();
+        status.className = 'status' + (res.ok ? '' : ' error');
+        status.textContent = json.message || JSON.stringify(json);
+        if (json.sqlQueries) document.getElementById('crud-sql').innerHTML = renderSql(json.sqlQueries);
+        if (res.ok) await loadCategories();
+      } catch (e) {
+        status.className = 'status error';
+        status.textContent = 'Помилка: ' + e.message;
+      }
+    }
+
+    async function crudDelete() {
+      const status = document.getElementById('crud-status');
+      const id = document.getElementById('crud-cat-id').value.trim();
+      if (!id) { status.className = 'status error'; status.textContent = 'Вкажіть ID категорії для видалення.'; return; }
+      const res = await fetch(`/api/crud/categories/${id}/with-products`, { method: 'DELETE' });
+      const json = await res.json();
+      status.className = 'status' + (res.ok ? '' : ' error');
+      status.textContent = json.message || JSON.stringify(json);
+      if (json.sqlQueries) document.getElementById('crud-sql').innerHTML = renderSql(json.sqlQueries);
+      if (res.ok) {
+        document.getElementById('crud-cat-id').value = '';
+        await loadCategories();
+      }
+    }
+
+    async function runOrmDemo(endpoint) {
+      const out = document.getElementById('orm-output');
+      out.innerHTML = 'Завантаження...';
+      const res = await fetch(`/api/orm-demo/${endpoint}`);
+      const json = await res.json();
+      let html = '';
+      if (json.concept) {
+        const badgeClass = endpoint === 'n-plus-one' ? 'warn' : 'ok';
+        const badgeText = json.sqlQueryCount !== undefined ? `SQL-запитів: ${json.sqlQueryCount}` : 'EF Core';
+        html += `<h3 style="margin:6px 0; color:#fff;">${escapeHtml(json.concept)} <span class="badge ${badgeClass}">${badgeText}</span></h3>`;
+        html += `<p style="color:var(--text);">${escapeHtml(json.explanation)}</p>`;
+      }
+      if (json.data) {
+        html += renderTable(json.data);
+      } else {
+        const copy = { ...json };
+        delete copy.sqlQueries;
+        html += `<pre class="sql" style="color:#e2e8f0;">${escapeHtml(JSON.stringify(copy, null, 2))}</pre>`;
+      }
+      if (json.sqlQueries) {
+        html += `<h4 style="margin:14px 0 6px; color:var(--accent);">Виконані SQL-запити (${json.sqlQueries.length}):</h4>`;
+        html += renderSql(json.sqlQueries);
+      }
+      out.innerHTML = html;
+    }
+
+    // Автоматично показати Запит 5 при відкритті
+    runQuery(5);
+  </script>
+</body>
+</html>
